@@ -1,0 +1,16 @@
+{
+  "name": "搖滾樂南食品進銷存系統",
+  "short_name": "蝦皮管理",
+  "description": "越南雜貨店專用條碼掃描與蝦皮定價系統",
+  "start_url": "index.html",
+  "display": "standalone",
+  "background_color": "#f4f7f6",
+  "theme_color": "#3498db",
+  "icons": [
+    {
+      "src": "https://cdn-icons-png.flaticon.com/512/3081/3081986.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}

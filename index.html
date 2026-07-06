@@ -1,0 +1,363 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>越式食品 O2O 管理系統</title>
+    <link rel="manifest" href="manifest.json">
+    <script src="https://unpkg.com/html5-qrcode"></script>
+    <style>
+        /* 基礎全域設定 */
+        :root {
+            --primary: #2c3e50;
+            --accent: #e74c3c;
+            --success: #2ecc71;
+            --bg: #f4f7f6;
+            --card-bg: #ffffff;
+        }
+        body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background-color: var(--bg); margin: 0; padding: 0; color: #333; overflow-x: hidden;}
+        
+        /* 頂部導覽列 */
+        header { background-color: var(--primary); color: white; padding: 15px; text-align: center; position: sticky; top: 0; z-index: 100; display: flex; justify-content: space-between; align-items: center; box-shadow: 0 2px 5px rgba(0,0,0,0.1);}
+        header h1 { margin: 0; font-size: 1.2rem; font-weight: 600; flex-grow: 1;}
+        .back-btn { background: none; border: none; color: white; font-size: 1.5rem; cursor: pointer; display: none; padding: 0 10px; }
+        
+        /* 頁面容器 */
+        .page { display: none; padding: 15px; padding-bottom: 80px; animation: fadeIn 0.3s ease; }
+        .page.active { display: block; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+
+        /* 主選單網格 */
+        .dashboard-header { margin-bottom: 20px; }
+        .dashboard-header h2 { margin: 0; color: var(--primary); font-size: 1.5rem; }
+        .dashboard-header p { margin: 5px 0 0 0; color: #7f8c8d; font-size: 0.9rem; }
+        
+        .menu-grid { display: grid; grid-template-columns: 1fr; gap: 15px; }
+        @media (min-width: 600px) { .menu-grid { grid-template-columns: 1fr 1fr; } }
+        
+        .menu-card { background: var(--card-bg); padding: 20px 15px; border-radius: 12px; border: 1px solid #eaeaea; display: flex; align-items: center; text-align: left; cursor: pointer; box-shadow: 0 4px 6px rgba(0,0,0,0.05); transition: transform 0.1s;}
+        .menu-card:active { transform: scale(0.98); background-color: #f8f9fa;}
+        .menu-icon { font-size: 2.5rem; margin-right: 15px; width: 50px; text-align: center;}
+        .menu-title { font-weight: bold; font-size: 1.1rem; color: var(--primary); margin-bottom: 3px;}
+        .menu-desc { font-size: 0.8rem; color: #95a5a6; }
+
+        /* 表單與輸入框 */
+        .card { background: var(--card-bg); padding: 20px; border-radius: 12px; box-shadow: 0 4px 6px rgba(0,0,0,0.05); margin-bottom: 15px; }
+        h3 { margin-top: 0; color: var(--primary); border-bottom: 2px solid #ecf0f1; padding-bottom: 8px;}
+        label { font-size: 0.9rem; font-weight: 600; color: #555; display: block; margin-top: 15px; }
+        .input-group { display: flex; align-items: center; margin-top: 6px; }
+        .input-group input { margin-top: 0; border-radius: 8px 0 0 8px; border-right: none;}
+        .input-addon { background: #ecf0f1; border: 1px solid #dcdde1; border-left: none; padding: 11px 15px; border-radius: 0 8px 8px 0; color: #7f8c8d; font-weight: bold;}
+        
+        input { width: 100%; padding: 12px; margin-top: 6px; border: 1px solid #dcdde1; border-radius: 8px; box-sizing: border-box; font-size: 1rem; transition: border 0.2s;}
+        input:focus { border-color: var(--primary); outline: none; }
+        
+        /* 動態毛利顯示區塊 */
+        .result-box { background: #fdfbfb; border: 2px dashed #bdc3c7; border-radius: 8px; padding: 15px; margin-top: 20px; text-align: center; }
+        .result-title { font-size: 0.9rem; color: #7f8c8d; font-weight: bold; margin-bottom: 10px;}
+        .result-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+        .result-value { font-size: 1.8rem; font-weight: bold; color: var(--primary); }
+        .result-label { font-size: 0.8rem; color: #95a5a6; }
+
+        /* 按鈕設計 */
+        .btn { width: 100%; padding: 14px; border: none; border-radius: 8px; font-size: 1.1rem; font-weight: bold; cursor: pointer; margin-top: 20px; transition: opacity 0.2s;}
+        .btn:active { opacity: 0.8; }
+        .btn-scan { background-color: #3498db; color: white; margin-top: 0; margin-bottom: 15px;}
+        .btn-save { background-color: var(--success); color: white; }
+        .btn-delete { background-color: var(--accent); color: white; padding: 6px 12px; border-radius: 6px; font-size: 0.85rem; width: auto; margin-top: 0;}
+
+        /* 掃描器與清單 */
+        #reader { width: 100%; border-radius: 8px; overflow: hidden; margin-bottom: 15px; border: 2px dashed #bdc3c7;}
+        .list-item { background: var(--card-bg); padding: 15px; border-left: 5px solid #3498db; margin-bottom: 15px; border-radius: 8px; box-shadow: 0 2px 8px rgba(0,0,0,0.06); }
+        .list-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;}
+        .list-title { font-weight: bold; font-size: 1.1rem; color: var(--primary); }
+        .data-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; background: #f8f9fa; padding: 10px; border-radius: 6px;}
+        .data-cell { font-size: 0.85rem; color: #555; }
+        .data-cell strong { font-size: 0.95rem;}
+        .profit-positive { color: var(--success); }
+        .profit-negative { color: var(--accent); }
+        
+        .fee-hint { font-size: 0.8rem; color: #7f8c8d; margin-top: 5px; text-align: right;}
+    </style>
+</head>
+<body>
+
+    <header>
+        <button class="back-btn" id="backBtn" onclick="navigate('home')">❮</button>
+        <h1 id="headerTitle">管理首頁</h1>
+        <div style="width: 24px;"></div>
+    </header>
+
+    <!-- 主選單 -->
+    <div id="page-home" class="page active">
+        <div class="dashboard-header">
+            <h2>👋 歡迎登入系統</h2>
+            <p>請選擇您要執行的作業項目：</p>
+        </div>
+        <div class="menu-grid">
+            <div class="menu-card" onclick="navigate('scan')">
+                <span class="menu-icon">🧮</span>
+                <div class="menu-text">
+                    <div class="menu-title">毛利計算與建檔</div>
+                    <div class="menu-desc">輸入成本與預定售價，秒算淨賺毛利</div>
+                </div>
+            </div>
+            <div class="menu-card" onclick="navigate('inventory')">
+                <span class="menu-icon">📋</span>
+                <div class="menu-text">
+                    <div class="menu-title">商品售價資料庫</div>
+                    <div class="menu-desc">查看已建檔商品、管理定價與利潤</div>
+                </div>
+            </div>
+            <div class="menu-card" onclick="navigate('settings')">
+                <span class="menu-icon">⚙️</span>
+                <div class="menu-text">
+                    <div class="menu-title">系統參數設定</div>
+                    <div class="menu-desc">設定蝦皮手續費率與包材成本</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 毛利計算與建檔 -->
+    <div id="page-scan" class="page">
+        <div class="card">
+            <button class="btn btn-scan" id="startScanBtn" onclick="startScanner()">📷 啟動相機掃描條碼</button>
+            <div id="reader" style="display: none;"></div>
+            
+            <label>國際條碼：</label>
+            <input type="text" id="barcode" placeholder="掃描自動帶入或手動輸入">
+            
+            <label>商品名稱：</label>
+            <input type="text" id="productName" placeholder="例：Hao Hao 酸辣蝦麵">
+            
+            <label>進貨成本：</label>
+            <div class="input-group">
+                <input type="number" id="cost" placeholder="請輸入單件成本" oninput="calculateProfit()">
+                <div class="input-addon">元</div>
+            </div>
+            
+            <label>蝦皮賣場售價：</label>
+            <div class="input-group">
+                <input type="number" id="shopeePrice" placeholder="請輸入您打算賣多少錢" oninput="calculateProfit()">
+                <div class="input-addon">元</div>
+            </div>
+            <div class="fee-hint" id="currentFeeHint">載入中...</div>
+            
+            <!-- 毛利計算顯示結果 -->
+            <div class="result-box">
+                <div class="result-title">扣除蝦皮手續費與包材後</div>
+                <div class="result-grid">
+                    <div>
+                        <div class="result-value" id="netProfitDisplay">0</div>
+                        <div class="result-label">實賺淨利 (元)</div>
+                    </div>
+                    <div>
+                        <div class="result-value" id="marginPercentDisplay">0%</div>
+                        <div class="result-label">實際毛利率</div>
+                    </div>
+                </div>
+            </div>
+            
+            <button class="btn btn-save" onclick="saveProduct()">💾 儲存商品至資料庫</button>
+        </div>
+    </div>
+
+    <!-- 商品資料庫清單 -->
+    <div id="page-inventory" class="page">
+        <div id="inventoryList"></div>
+    </div>
+
+    <!-- 系統設定 -->
+    <div id="page-settings" class="page">
+        <div class="card">
+            <h3>蝦皮平台費率設定</h3>
+            <label>1. 基本成交手續費率：</label>
+            <div class="input-group">
+                <input type="number" id="set_txn_fee" step="0.1"><div class="input-addon">%</div>
+            </div>
+            <label>2. 金流服務費率：</label>
+            <div class="input-group">
+                <input type="number" id="set_pay_fee" step="0.1"><div class="input-addon">%</div>
+            </div>
+            <label>3. 專案活動抽成 (免運/折價券)：</label>
+            <div class="input-group">
+                <input type="number" id="set_promo_fee" step="0.1"><div class="input-addon">%</div>
+            </div>
+            <h3 style="margin-top:25px;">實體耗材設定</h3>
+            <label>單件平均包材成本：</label>
+            <div class="input-group">
+                <input type="number" id="set_pack_cost" step="1"><div class="input-addon">元</div>
+            </div>
+            <button class="btn btn-save" onclick="saveSettings()">儲存並套用新設定</button>
+        </div>
+    </div>
+
+    <script>
+        let defaultSettings = { txnFee: 7.5, payFee: 2.0, promoFee: 5.5, packCost: 5 };
+        let appSettings = JSON.parse(localStorage.getItem('shopee_settings')) || defaultSettings;
+        let inventory = JSON.parse(localStorage.getItem('shopee_inventory')) || [];
+
+        function navigate(pageId) {
+            document.querySelectorAll('.page').forEach(page => page.classList.remove('active'));
+            document.getElementById('page-' + pageId).classList.add('active');
+            
+            const headerTitle = document.getElementById('headerTitle');
+            const backBtn = document.getElementById('backBtn');
+            
+            if (pageId === 'home') {
+                headerTitle.innerText = '管理首頁';
+                backBtn.style.display = 'none';
+                if(html5QrcodeScanner) html5QrcodeScanner.stop().catch(err => {});
+            } else if (pageId === 'scan') {
+                headerTitle.innerText = '毛利計算與建檔';
+                backBtn.style.display = 'block';
+                updateFeeHint(); 
+                calculateProfit(); 
+            } else if (pageId === 'inventory') {
+                headerTitle.innerText = '商品售價資料庫';
+                backBtn.style.display = 'block';
+                renderList();
+            } else if (pageId === 'settings') {
+                headerTitle.innerText = '系統參數設定';
+                backBtn.style.display = 'block';
+                loadSettingsToUI();
+            }
+        }
+
+        function loadSettingsToUI() {
+            document.getElementById('set_txn_fee').value = appSettings.txnFee;
+            document.getElementById('set_pay_fee').value = appSettings.payFee;
+            document.getElementById('set_promo_fee').value = appSettings.promoFee;
+            document.getElementById('set_pack_cost').value = appSettings.packCost;
+        }
+
+        function saveSettings() {
+            appSettings.txnFee = parseFloat(document.getElementById('set_txn_fee').value) || 0;
+            appSettings.payFee = parseFloat(document.getElementById('set_pay_fee').value) || 0;
+            appSettings.promoFee = parseFloat(document.getElementById('set_promo_fee').value) || 0;
+            appSettings.packCost = parseFloat(document.getElementById('set_pack_cost').value) || 0;
+            
+            localStorage.setItem('shopee_settings', JSON.stringify(appSettings));
+            alert('✅ 參數已更新！');
+            navigate('home');
+        }
+
+        function updateFeeHint() {
+            let totalPct = (appSettings.txnFee + appSettings.payFee + appSettings.promoFee).toFixed(1);
+            document.getElementById('currentFeeHint').innerText = `已扣除：蝦皮總抽成 ${totalPct}% | 包材 ${appSettings.packCost} 元`;
+        }
+
+        // --- 核心：正向毛利計算引擎 ---
+        let currentNetProfit = 0;
+        let currentMarginPercent = 0;
+
+        function calculateProfit() {
+            let cost = parseFloat(document.getElementById('cost').value) || 0;
+            let price = parseFloat(document.getElementById('shopeePrice').value) || 0;
+            let totalFeeRate = (appSettings.txnFee + appSettings.payFee + appSettings.promoFee) / 100;
+            
+            let netProfitDisplay = document.getElementById('netProfitDisplay');
+            let marginPercentDisplay = document.getElementById('marginPercentDisplay');
+
+            if (price > 0 && cost > 0) {
+                // 計算被蝦皮抽走的錢
+                let shopeeFee = price * totalFeeRate;
+                // 計算實賺金額 = 售價 - 成本 - 包材 - 蝦皮抽成
+                currentNetProfit = price - cost - appSettings.packCost - shopeeFee;
+                // 計算毛利率 = (實賺 / 售價) * 100
+                currentMarginPercent = (currentNetProfit / price) * 100;
+
+                netProfitDisplay.innerText = currentNetProfit.toFixed(1);
+                marginPercentDisplay.innerText = currentMarginPercent.toFixed(1) + '%';
+
+                // 顏色動態警告：虧錢顯示紅色，賺錢顯示綠色
+                let colorClass = currentNetProfit > 0 ? 'var(--success)' : 'var(--accent)';
+                netProfitDisplay.style.color = colorClass;
+                marginPercentDisplay.style.color = colorClass;
+            } else {
+                currentNetProfit = 0;
+                currentMarginPercent = 0;
+                netProfitDisplay.innerText = "0";
+                marginPercentDisplay.innerText = "0%";
+                netProfitDisplay.style.color = "var(--primary)";
+                marginPercentDisplay.style.color = "var(--primary)";
+            }
+        }
+
+        let html5QrcodeScanner;
+        function startScanner() {
+            document.getElementById('reader').style.display = 'block';
+            html5QrcodeScanner = new Html5Qrcode("reader");
+            html5QrcodeScanner.start(
+                { facingMode: "environment" }, { fps: 10, qrbox: { width: 250, height: 150 } },
+                (decodedText) => {
+                    document.getElementById('barcode').value = decodedText;
+                    document.getElementById('reader').style.display = 'none';
+                    html5QrcodeScanner.stop();
+                    if (navigator.vibrate) navigator.vibrate(200);
+                }, (errorMessage) => {}
+            ).catch(err => alert("相機啟動失敗。"));
+        }
+
+        function saveProduct() {
+            let barcode = document.getElementById('barcode').value;
+            let name = document.getElementById('productName').value;
+            let cost = parseFloat(document.getElementById('cost').value) || 0;
+            let price = parseFloat(document.getElementById('shopeePrice').value) || 0;
+
+            if(!name || cost <= 0 || price <= 0) return alert("請填寫商品名稱、成本與售價！");
+
+            inventory.unshift({ 
+                barcode: barcode, 
+                name: name, 
+                cost: cost, 
+                price: price, 
+                netProfit: currentNetProfit.toFixed(1),
+                marginPercent: currentMarginPercent.toFixed(1)
+            });
+            localStorage.setItem('shopee_inventory', JSON.stringify(inventory));
+            
+            ['barcode', 'productName', 'cost', 'shopeePrice'].forEach(id => document.getElementById(id).value = '');
+            calculateProfit(); // 重置顯示
+            alert('✅ 商品已建檔！');
+            navigate('inventory');
+        }
+
+        function deleteProduct(index) {
+            if(confirm("確定要刪除這筆資料嗎？")) {
+                inventory.splice(index, 1);
+                localStorage.setItem('shopee_inventory', JSON.stringify(inventory));
+                renderList();
+            }
+        }
+
+        function renderList() {
+            let listHTML = '';
+            if(inventory.length === 0) {
+                listHTML = '<div style="text-align:center; color:#95a5a6; padding: 20px;">尚無建檔資料。</div>';
+            }
+
+            inventory.forEach((item, index) => {
+                let profitClass = item.netProfit > 0 ? 'profit-positive' : 'profit-negative';
+                listHTML += `
+                <div class="list-item">
+                    <div class="list-header">
+                        <div class="list-title">${item.name}</div>
+                        <button class="btn btn-delete" onclick="deleteProduct(${index})">刪除</button>
+                    </div>
+                    <div class="data-grid">
+                        <div class="data-cell">條碼: <strong style="color:var(--primary)">${item.barcode || '無'}</strong></div>
+                        <div class="data-cell">蝦皮售價: <strong>$${item.price}</strong></div>
+                        <div class="data-cell">進貨成本: $${item.cost}</div>
+                        <div class="data-cell">淨利 / 毛利率:<br><strong class="${profitClass}">$${item.netProfit} (${item.marginPercent}%)</strong></div>
+                    </div>
+                </div>`;
+            });
+            document.getElementById('inventoryList').innerHTML = listHTML;
+        }
+        
+        if ('serviceWorker' in navigator) { navigator.serviceWorker.register('sw.js'); }
+    </script>
+</body>
+</html>
